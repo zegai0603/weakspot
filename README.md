@@ -95,7 +95,7 @@ Your own attempts are saved in `submissions/`, `responses/` and `reviews/` insid
 
 The ranked list is my favourite part. Most of mine is still open, which is a bit painful to look at :( but at least now I know what to work on.
 
-On working with AI: Claude wrote most of the code. My part was using it for my own practice, and changing the rules when it was not helping me learn.
+On working with AI: my part was using Weakspot for my own practice, and changing the rules when it was not helping me learn.
 
 The code editor is [CodeMirror](https://codemirror.net). Its licences are in `assessment/THIRD_PARTY_LICENSES.txt`.
 
