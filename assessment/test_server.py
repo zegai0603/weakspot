@@ -39,6 +39,32 @@ class CorrectionTests(unittest.TestCase):
         finally:
             path.unlink(missing_ok=True)
 
+class PastAttemptTests(unittest.TestCase):
+    def test_each_attempt_keeps_its_own_corrections(self):
+        import tempfile
+        from pathlib import Path
+        from unittest.mock import patch
+        paper = {'id': 'redo-1', 'title': 'Redo', 'durationMinutes': 0, 'delivery': 'all', 'instructions': '', 'scoring': '',
+                 'problems': [{'id': 'q1', 'kind': 'written', 'title': 'Explain', 'body': '<p>Explain.</p>'}]}
+        with tempfile.TemporaryDirectory() as directory, patch.object(server, 'ROOT', Path(directory)), patch.object(server, 'PAPERS', Path(directory) / 'papers'):
+            def write(name, value):
+                path = Path(directory) / f'{name}.json'
+                path.parent.mkdir(exist_ok=True)
+                path.write_text(json.dumps(value))
+            write('papers/redo-1', paper)
+            self.assertEqual(server.past_attempts('redo-1'), [])
+            for name, ended in [('b-first', 1), ('a-second', 2)]:
+                write(f'submissions/{name}', {'id': name, 'paperId': 'redo-1', 'endedAt': ended, 'answers': [{'written': f'answer {ended}'}]})
+            write('corrections/redo-1', {'q1': {'wrong': 'old'}})
+            # An unmarked retake must not show the first attempt's corrections as its own.
+            self.assertEqual([(a['id'], a['questions']['q1']['answer'], a['corrections']) for a in server.past_attempts('redo-1')],
+                             [('a-second', 'answer 2', {}), ('b-first', 'answer 1', {'q1': {'wrong': 'old'}})])
+            self.assertEqual(server.corrections('redo-1')['q1']['wrong'], 'old')
+            write('corrections/a-second', {'q1': {'wrong': 'new'}})
+            self.assertEqual([a['corrections']['q1']['wrong'] for a in server.past_attempts('redo-1')], ['new', 'old'])
+            self.assertEqual(server.corrections('redo-1')['q1']['wrong'], 'new')
+            self.assertEqual(server.with_corrections({'attemptId': 'b-first'}, 'redo-1')['corrections']['q1']['wrong'], 'old')
+
 class ReusablePaperTests(unittest.TestCase):
     def test_arbitrary_function_and_written_questions(self):
         import tempfile

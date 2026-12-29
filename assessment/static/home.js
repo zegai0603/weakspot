@@ -136,7 +136,7 @@ async function papersPage() {
       const [number, ...topic] = paper.label.split(' — ');
       const name = link('/?paper=' + encodeURIComponent(paper.id), 'name', topic.join(' — ') || number);
       const row = el('li', '', el('span', 'rank', topic.length ? number : ''), name, el('span', 'company', paper.company),
-        paper.corrections ? link('/?corrections=' + encodeURIComponent(paper.id), '', 'Corrections') : el('span', 'hint', paper.submitted ? 'Submitted' : ''));
+        paper.corrections || paper.submitted ? link('/?corrections=' + encodeURIComponent(paper.id), '', paper.attempts > 1 ? `${paper.attempts} attempts` : paper.corrections ? 'Corrections' : 'Your answers') : '');
       if (!groups.has(paper.group)) groups.set(paper.group, []);
       groups.get(paper.group).push(row);
     }
@@ -154,18 +154,60 @@ async function papersPage() {
   draw();
 }
 
-// ---- Corrections for one paper ----
+// ---- Attempts at one paper, with their corrections ----
+
+const isMarked = attempt => Object.keys(attempt.corrections).length > 0;
+
+function attemptFacts(attempt) {
+  const grade = attempt.fullGrade;
+  return [new Date(attempt.endedAt).toLocaleDateString('en-SG', {day: 'numeric', month: 'short', year: 'numeric'}),
+    attempt.maxScore ? `${attempt.score} of ${attempt.maxScore} points from the tests` : 'No score from the tests',
+    grade && `full mark ${grade.score} of ${grade.maxScore || 100}`,
+    attempt.timeUsedSeconds != null && `${Math.round(attempt.timeUsedSeconds / 60)} min`].filter(Boolean).join(' · ');
+}
+
+// The block of common imports only gets in the way when reading an answer back. A few imports of your own stay.
+const withoutImports = code => code.replace(/^(?:# Common Python standard library\n)?(?:(?:import|from) .*\n){5,}/, '');
+
+function attemptQuestion(problem, attempt) {
+  const section = el('section', '', el('h2', '', problem.title)), fix = attempt.corrections[problem.id], past = attempt.questions[problem.id];
+  if (past?.total) section.append(el('p', 'hint', `${past.passed} of ${past.total} tests passed`));
+  if (fix) section.append(correctionBox(problem.kind, fix));
+  if (past) {
+    const answer = el('details', 'passed', el('summary', '', 'Your answer'), el('pre', '', withoutImports(past.answer).trim() || 'You left this blank.'));
+    if (past.notes.trim()) answer.append(el('h3', '', 'Your explanation'), el('pre', '', past.notes.trim()));
+    section.append(answer);
+  }
+  return section;
+}
 
 async function correctionsPage(id) {
   const query = '?id=' + encodeURIComponent(id);
-  const [paper, fixes, data] = await Promise.all([get('/paper' + query), get('/corrections' + query), get('/weak-spots')]);
-  const {stage, topic} = paperName(paper.title), corrected = paper.problems.filter(problem => fixes[problem.id]);
+  const [paper, attempts, corrections, data] = await Promise.all([get('/paper' + query), get('/attempts' + query), get('/corrections' + query), get('/weak-spots')]);
+  const {stage, topic} = paperName(paper.title);
   document.title = `${topic}: corrections · ${document.title}`;
   const side = el('aside', '', spotsFrom(data, id) || el('p', 'hint', 'This paper is not in any weak spot yet.'),
     link('/?paper=' + encodeURIComponent(id), 'button', 'Open the paper'));
-  const body = el('div', 'fixes', ...corrected.map(problem => el('section', '', el('h2', '', problem.title), correctionBox(problem.kind, fixes[problem.id]))));
-  if (!corrected.length) body.append(el('p', '', 'No corrections for this paper yet. They will show up here after Claude marks a question you got wrong.'));
-  page.replaceChildren(el('p', 'kicker', [stage, 'corrections'].filter(Boolean).join(' ')), el('h1', '', topic), el('div', 'columns', body, side));
+  const body = el('div', 'fixes'), facts = el('p', 'hint'), tabs = el('div', 'tabs attempts');
+  facts.setAttribute('role', 'status');
+  tabs.setAttribute('role', 'group');
+  tabs.setAttribute('aria-label', 'Attempt');
+  const show = attempt => {
+    facts.textContent = attempt.endedAt ? attemptFacts(attempt) : '';
+    [...tabs.children].forEach((tab, i) => tab.setAttribute('aria-pressed', String(attempts[i] === attempt)));
+    const shown = paper.problems.filter(problem => attempt.corrections[problem.id] || attempt.questions[problem.id]);
+    body.replaceChildren(...shown.map(problem => attemptQuestion(problem, attempt)));
+    if (!isMarked(attempt)) body.prepend(el('p', '', 'No corrections here yet. They will show up after Claude marks a question you got wrong.'));
+  };
+  if (attempts.length > 1) attempts.forEach((attempt, i) => {
+    const tab = el('button', '', `Attempt ${attempts.length - i}`);
+    tab.type = 'button';
+    tab.onclick = () => show(attempt);
+    tabs.append(tab);
+  });
+  // Open on the newest marked attempt. A paper can also have corrections without a submitted attempt.
+  show(attempts.find(isMarked) || attempts[0] || {corrections, questions: {}});
+  page.replaceChildren(el('p', 'kicker', [stage, 'corrections'].filter(Boolean).join(' ')), el('h1', '', topic), ...attempts.length > 1 ? [tabs] : [], facts, el('div', 'columns', body, side));
 }
 
 const view = params.has('corrections') ? 'corrections' : params.get('view') === 'papers' ? 'papers' : 'spots';

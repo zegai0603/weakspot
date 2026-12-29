@@ -4,7 +4,7 @@
 <body class="paper">
 <header class="top"><a class="brand" href="/"><img src="/static/mark.svg" alt="" width="22" height="22">__NAME__</a><nav aria-label="Main"><a href="/">Weak spots</a><a href="/?view=papers">Papers</a></nav>
 <p id="paperTitle"></p>
-<div class="clock"><span id="status" role="status"></span><span id="timer" role="timer"></span><button id="pauseTimer" class="quiet" hidden>Pause</button><button id="resetTimer" class="quiet" hidden>Reset</button></div>
+<div class="clock"><span id="status" role="status"></span><span id="timer" role="timer"></span><button id="pauseTimer" class="quiet" hidden>Pause</button><button id="resetTimer" class="quiet" hidden>Reset</button><button id="startAgain" class="quiet" hidden>Start again</button></div>
 <button id="fixesButton" class="quiet">Corrections</button><button id="reviewButton" hidden>Results</button><button id="submit" class="primary" disabled>Submit</button></header>
 <nav id="problemNav" aria-label="Questions"></nav>
 <main id="desk"><article id="problem"></article>
@@ -20,7 +20,7 @@
 <dialog id="welcome" aria-labelledby="welcomeTitle"><p class="kicker" id="welcomeStage"></p><h1 id="welcomeTitle"></h1><p id="shape" class="detail"></p><p id="instructions"></p><h2>Marking</h2><p id="scoring"></p><p class="hint" id="rules"></p>
 <div class="actions"><label for="timing">Time limit</label><select id="timing"></select><input id="customMinutes" type="number" min="1" max="600" placeholder="Minutes" aria-label="Minutes" hidden><span class="grow"></span><a class="button quiet" href="/?view=papers">Back to papers</a><button id="start" class="primary">Start</button></div></dialog>
 <dialog id="confirm" aria-labelledby="confirmTitle"><h1 id="confirmTitle">Submit this paper?</h1><p>This ends the attempt and you cannot change your answers after that. Your code, notes, tests and time are saved for marking.</p><div class="actions"><button id="cancelSubmit">Keep working</button><button id="finish" class="primary">Submit</button></div></dialog>
-<dialog id="complete" aria-labelledby="completionTitle"><h1 id="completionTitle"></h1><p id="scoreSummary" role="status"></p><p id="nextStep"></p><p id="receipt" class="hint"></p><div class="actions"><button id="backup" class="quiet">Download a copy</button><span class="grow"></span><button id="closeComplete" class="primary">See results</button></div></dialog>
+<dialog id="complete" aria-labelledby="completionTitle"><h1 id="completionTitle"></h1><p id="scoreSummary" role="status"></p><p id="nextStep"></p><p id="receipt" class="hint"></p><div class="actions"><button id="backup" class="quiet">Download a copy</button><button id="startAgainDone" class="quiet" hidden>Start again</button><span class="grow"></span><button id="closeComplete" class="primary">See results</button></div></dialog>
 <dialog id="review" class="sheet" aria-labelledby="reviewTitle"><div class="sheet-head"><h1 id="reviewTitle">Results</h1><button id="closeReview">Back to your answers</button></div><p id="reviewSummary" role="status"></p><div id="reviewQuestions"></div></dialog>
 <dialog id="fixes" class="sheet" aria-labelledby="fixesTitle"><div class="sheet-head"><h1 id="fixesTitle">Corrections</h1><button id="closeFixes">Close</button></div><div id="fixesList"></div></dialog>
 <script>window.assessmentToken="__TOKEN__";</script>

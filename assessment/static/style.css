@@ -88,6 +88,8 @@ textarea.code { font-size: 13px; line-height: 1.6; }
 .side .hint { margin-top: 10px; }
 .list-head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 8px 24px; margin-bottom: 6px; }
 .tabs small { font: 13px var(--mono); }
+.fixes > p { margin-bottom: 32px; }
+.attempts { flex-wrap: wrap; margin: 14px 0 8px; }
 .spots { margin-top: 22px; border-top: 1px solid var(--line); }
 .spot { scroll-margin-top: 24px; border-bottom: 1px solid var(--line); }
 .spot summary { display: grid; grid-template-columns: 6px 2ch minmax(0, 1fr) auto; gap: 16px; align-items: center; padding: 12px 8px 12px 0; cursor: pointer; list-style: none; }

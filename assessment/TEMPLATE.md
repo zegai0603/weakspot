@@ -66,8 +66,8 @@ With `"delivery": "interactive"`, publish only the first question. **Send respon
 
 - `/`: weak spots
 - `/?view=papers`: all papers
-- `/?paper=<id>`: one paper. Add `&fresh=1` to throw away this browser's attempt and start again
-- `/?corrections=<id>`: the corrections for one paper
+- `/?paper=<id>`: one paper. **Start again** clears this browser's attempt, and so does adding `&fresh=1`. Submitted attempts stay saved
+- `/?corrections=<id>`: every submitted attempt at one paper, with your answers, the score and the corrections
 
 ## Changing the app
 

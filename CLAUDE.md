@@ -21,7 +21,7 @@ Read `assessment/TEMPLATE.md` before you create or change a paper.
 
 ## Writing the correction
 
-Write `assessment/corrections/<paper-id>.json` in the same turn, with one entry for each question that went wrong:
+Write `assessment/corrections/<attempt-id>.json` in the same turn, with one entry for each question that went wrong. The attempt id is the file name of the submission, so a retake never overwrites the corrections from an earlier attempt. If there is no submission, use the paper id.
 
 ```json
 {"q1": {"wrong": "- one plain line per mistake", "fix": "..."}}

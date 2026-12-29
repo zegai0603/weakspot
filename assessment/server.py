@@ -92,7 +92,7 @@ def validate_cases(problem, cases):
 GROUPS = ['Coding Paper', 'Coding Drill', 'Mixed Paper', 'Mixed Drill', 'Written Paper', 'Written Drill']
 
 
-def catalog(submitted=frozenset()):
+def catalog(submitted=(), marked=()):
     """Papers grouped by stage (titles read '<Set> · <Stage> <n> — <Topic>'), naturally sorted, with short labels."""
     natural = lambda text: [int(part) if part.isdigit() else part for part in re.split(r'(\d+)', text)]
     items = []
@@ -103,7 +103,8 @@ def catalog(submitted=frozenset()):
         items.append({'id': paper['id'], 'title': paper['title'], 'group': group, 'company': company or 'Other',
                       'track': group.split()[0], 'kind': group.split()[-1],
                       'label': name[len(group):].strip() if group != 'Other' else name, 'submitted': paper['id'] in submitted,
-                      'corrections': (ROOT / 'corrections' / f"{paper['id']}.json").exists()})
+                      'attempts': list(submitted).count(paper['id']),
+                      'corrections': paper['id'] in marked or bool(read_corrections(paper['id']))})
     rank = {g: i for i, g in enumerate(GROUPS)}
     return sorted(items, key=lambda item: (rank.get(item['group'], len(GROUPS)), natural(item['label'])))
 
@@ -264,7 +265,7 @@ def review_submission(attempt_id):
         if not attempt.get('endedAt'):
             raise ValueError('This attempt has not ended.')
         target = ROOT / 'reviews' / f'{attempt_id}.json'
-        paper_id = attempt.get('paperId')
+        paper_id = paper_of(attempt)
         if target.exists():
             return with_corrections(json.loads(target.read_text()), paper_id)
         paper = load_paper(paper_id)
@@ -304,11 +305,54 @@ def review_submission(attempt_id):
         return with_corrections(review, paper_id)
 
 
+def paper_of(attempt):
+    return attempt.get('paperId')
+
+
+def submitted(paper_id=None):
+    """Submitted attempts, oldest first: all of them, or those at one paper."""
+    found = [json.loads(path.read_text()) for path in (ROOT / 'submissions').glob('*.json')]
+    return sorted((a for a in found if paper_id is None or paper_of(a) == paper_id), key=lambda a: a['endedAt'])
+
+
+def read_corrections(name):
+    path = ROOT / 'corrections' / f'{name}.json'
+    return json.loads(path.read_text()) if path.exists() else {}
+
+
+def corrections(paper_id, attempt_id=None):
+    """One attempt's corrections, or the newest there are for the paper: {question id: {"wrong", "fix"}}.
+
+    Each attempt has its own corrections/<attempt-id>.json. An older corrections/<paper-id>.json belongs to the first attempt."""
+    ids = [attempt['id'] for attempt in submitted(paper_id)]
+    for name in [attempt_id] if attempt_id else reversed(ids):
+        if found := read_corrections(name):
+            return found
+    return read_corrections(paper_id) if not attempt_id or ids[:1] == [attempt_id] else {}
+
+
 def with_corrections(review, paper_id):
-    # Read fresh on every review (never cached), so corrections can be added after grading: {question id: {"wrong", "fix"}}.
-    path = ROOT / 'corrections' / f'{paper_id}.json'
-    review['corrections'] = json.loads(path.read_text()) if path.exists() else {}
+    # Read fresh on every review (never cached), so corrections can be added after grading.
+    review['corrections'] = corrections(paper_id, review.get('attemptId'))
     return review
+
+
+def past_attempts(paper_id):
+    """Submitted attempts at one paper, newest first, with the score, answers and corrections of each."""
+    problems, result = load_paper(paper_id)['problems'], []
+    for attempt in reversed(submitted(paper_id)):
+        path = ROOT / 'reviews' / f"{attempt['id']}.json"
+        review = json.loads(path.read_text()) if path.exists() else {}
+        tests = {question['id']: question for question in review.get('questions', [])}
+        questions = {}
+        for problem, answer in zip(problems, attempt['answers']):
+            test = tests.get(problem['id'], {})
+            questions[problem['id']] = {'answer': answer.get('code' if problem['kind'] == 'code' else 'written') or '',
+                                        'notes': answer.get('notes') or '', 'passed': test.get('passed'), 'total': test.get('total')}
+        result.append({'id': attempt['id'], 'endedAt': attempt['endedAt'], 'timeUsedSeconds': attempt.get('timeUsedSeconds'),
+                       'score': review.get('score'), 'maxScore': review.get('maxScore'), 'fullGrade': review.get('fullGrade'),
+                       'questions': questions, 'corrections': corrections(paper_id, attempt['id'])})
+    return result
 
 
 PAPER_ID = r'[a-z][a-z0-9]*(?:-[a-z0-9]+)*-\d[a-z0-9]*(?:-[a-z0-9]+)*'
@@ -434,9 +478,11 @@ class Handler(BaseHTTPRequestHandler):
             elif parsed.path == '/corrections':
                 paper_id = load_paper(parse_qs(parsed.query).get('id', [''])[0])['id']  # validates the id
                 self.send(200, with_corrections({}, paper_id)['corrections'])
+            elif parsed.path == '/attempts':
+                self.send(200, past_attempts(parse_qs(parsed.query).get('id', [''])[0]))
             elif parsed.path == '/catalog':
-                done = {json.loads(f.read_text()).get('paperId') for f in (ROOT / 'submissions').glob('*.json')}
-                self.send(200, catalog(done))
+                done = submitted()
+                self.send(200, catalog([paper_of(a) for a in done], {paper_of(a) for a in done if read_corrections(a['id'])}))
             elif parsed.path.startswith('/static/') and parsed.path[8:] in STATIC:
                 self.send(200, (ROOT / parsed.path.lstrip('/')).read_bytes(), STATIC[parsed.path[8:]])
             else:
