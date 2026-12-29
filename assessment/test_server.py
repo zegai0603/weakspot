@@ -24,6 +24,12 @@ class RunnerTests(unittest.TestCase):
             with self.assertRaises(ValueError):
                 run_code(payload)
 
+    def test_text_outside_ascii(self):
+        self.assertIn(' · ', server.load_paper('sample-1')['title'])
+        result = run_code({'paper': 'sample-1', 'problem': 0, 'code': 'def longest_streak(days, freezes):\n print("5 → 6 ✓")\n return "é"', 'cases': [{'args': [[], 0], 'expected': 'é'}]})
+        self.assertEqual(result['results'][0]['status'], 'PASS')
+        self.assertIn('5 → 6 ✓\nCase 1: PASS', result['output'])
+
     def test_timeout(self):
         result = run_code({'paper': 'sample-1', 'problem': 0, 'code': 'import time\ntime.sleep(20)'})
         self.assertIn('time limit exceeded', result['output'])

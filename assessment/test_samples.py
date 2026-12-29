@@ -36,7 +36,7 @@ def repair_times(arrivals, minutes):
 
 class SampleTests(unittest.TestCase):
     def check(self, paper_id, question, code):
-        hidden = json.loads((server.ROOT / 'private' / f'{paper_id}.json').read_text())[question['id']]
+        hidden = json.loads((server.ROOT / 'private' / f'{paper_id}.json').read_text(encoding='utf-8'))[question['id']]
         results = server.execute_code(question, code, question['cases'] + hidden)['results']
         self.assertEqual([r['name'] for r in results if r['status'] != 'PASS'], [])
 

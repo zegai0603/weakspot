@@ -23,7 +23,7 @@ It helped me see what I should work on next, so I am sharing it for other studen
 
 ## How to run
 
-You need Python 3 on macOS or Linux, and a browser. There is nothing else to install.
+You need Python 3 and a browser. There is nothing else to install.
 
 ```sh
 git clone https://github.com/zegai0603/weakspot.git
@@ -33,7 +33,9 @@ python3 assessment/server.py
 
 Then open <http://127.0.0.1:8765>. There are 2 short sample papers, 1 correction and a sample list to try it with.
 
-To use another port: `ASSESSMENT_PORT=9000 python3 assessment/server.py`
+On Windows, type `py` instead of `python3`.
+
+To use another port: `ASSESSMENT_PORT=9000 python3 assessment/server.py`. In PowerShell: `$env:ASSESSMENT_PORT=9000; py assessment/server.py`
 
 ## Use it for your own prep
 
@@ -87,7 +89,7 @@ Your own attempts are saved in `submissions/`, `responses/` and `reviews/` insid
 - The ranking is a judgement - Claude decides the order while marking. There is no formula behind it.
 - One person, one computer - There are no accounts, and it only listens on `127.0.0.1`.
 - Hidden tests are only hidden in the app - They are normal files on your computer, so you can open them if you want to cheat yourself.
-- No Windows - The test runner uses a module that only exists on macOS and Linux.
+- Fewer limits on Windows - Code that runs too long is still stopped, but there is no limit on how much it can write to disk.
 
 ## Personal Note
 

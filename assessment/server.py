@@ -30,7 +30,7 @@ def load_paper(paper_id):
     if not isinstance(paper_id, str) or not re.fullmatch(r'[a-z0-9][a-z0-9-]{0,79}', paper_id):
         raise ValueError('Invalid assessment ID.')
     try:
-        paper = json.loads((PAPERS / f'{paper_id}.json').read_text())
+        paper = json.loads((PAPERS / f'{paper_id}.json').read_text(encoding='utf-8'))
     except (OSError, ValueError) as error:
         raise ValueError('There is no paper with this ID, or its file is not valid JSON.') from error
     if paper.get('id') != paper_id or not isinstance(paper.get('title'), str):
@@ -117,7 +117,7 @@ def validate_assessment(paper_id):
     private_path = ROOT / 'private' / f'{paper_id}.json'
     if not private_path.exists():
         raise ValueError('Configure a private test file before publishing coding questions.')
-    suites = json.loads(private_path.read_text())
+    suites = json.loads(private_path.read_text(encoding='utf-8'))
     for question in coding:
         cases = suites.get(question['id'], [])
         if not isinstance(cases, list) or len(cases) < 10:
@@ -127,13 +127,19 @@ def validate_assessment(paper_id):
 
 
 # This runner is for the owner's code, not a security sandbox.
-RUNNER = '''import json, resource, traceback, copy, time
-resource.setrlimit(resource.RLIMIT_FSIZE, (262144, 262144))
-resource.setrlimit(resource.RLIMIT_NOFILE, (64, 64))
+RUNNER = '''import json, traceback, copy, time
+try:
+    import resource
+except ImportError:  # Windows has no resource limits, only the time limit
+    resource = None
+if resource:
+    resource.setrlimit(resource.RLIMIT_FSIZE, (262144, 262144))
+    resource.setrlimit(resource.RLIMIT_NOFILE, (64, 64))
 with open("request.json") as f:
     request = json.load(f)
-cpu_limit = max(1, request.get("timeLimitSeconds", 5) - 2)
-resource.setrlimit(resource.RLIMIT_CPU, (cpu_limit, cpu_limit))
+if resource:
+    cpu_limit = max(1, request.get("timeLimitSeconds", 5) - 2)
+    resource.setrlimit(resource.RLIMIT_CPU, (cpu_limit, cpu_limit))
 namespace = {"__name__": "__assessment__"}
 try:
     exec(compile(request["code"], "solution.py", "exec"), namespace)
@@ -187,7 +193,7 @@ def run_code(payload):
         raise ValueError('Code must be text, at most 100,000 characters.')
     if payload.get('all'):  # every test runs, hidden ones report pass/fail only
         private_path = ROOT / 'private' / f"{paper['id']}.json"
-        hidden = json.loads(private_path.read_text()).get(problem['id'], []) if private_path.exists() else []
+        hidden = json.loads(private_path.read_text(encoding='utf-8')).get(problem['id'], []) if private_path.exists() else []
         results = execute_code(problem, code, problem['cases'] + hidden)['results']
         public = len(problem['cases'])
         lines = [f"{'Example' if i <= public else 'Hidden test'} {i if i <= public else i - public}: {r['status']}"
@@ -201,29 +207,42 @@ def run_code(payload):
     return execute_code(problem, code, cases)
 
 
+def stop(process):
+    """End a run and whatever it started."""
+    if os.name == 'nt':
+        # shortcut: misses background processes left by code that already finished, use a job object if papers ever need them
+        if process.poll() is None:
+            subprocess.run(['taskkill', '/F', '/T', '/PID', str(process.pid)], capture_output=True)
+            process.kill()
+    else:
+        try:
+            os.killpg(process.pid, signal.SIGKILL)
+        except ProcessLookupError:
+            pass
+    process.wait()
+
+
 def execute_code(problem, code, cases):
     with tempfile.TemporaryDirectory(prefix='assessment-') as directory:
         path = Path(directory)
         (path / 'request.json').write_text(json.dumps({'code': code, 'function': problem.get('function'), 'className': problem.get('className'), 'timeLimitSeconds': problem.get('timeLimitSeconds', 5), 'cases': cases, 'tupleArgs': problem.get('tupleArgs', []), 'allowMutation': problem.get('allowMutation', False)}))
         (path / 'runner.py').write_text(RUNNER)
         with (path / 'output.txt').open('w+b') as output:
-            process = subprocess.Popen([sys.executable, '-I', '-u', 'runner.py'], cwd=directory,
+            process = subprocess.Popen([sys.executable, '-I', '-X', 'utf8', '-u', 'runner.py'], cwd=directory,
                                        stdin=subprocess.DEVNULL, stdout=output, stderr=output,
-                                       start_new_session=True, env={'PATH': os.defpath})
+                                       start_new_session=True,
+                                       # Python on Windows needs its system variables to start
+                                       env=None if os.name == 'nt' else {'PATH': os.defpath})
             timed_out = False
             try:
                 process.wait(timeout=problem.get('timeLimitSeconds', 5))
             except subprocess.TimeoutExpired:
                 timed_out = True
             finally:
-                try:
-                    os.killpg(process.pid, signal.SIGKILL)
-                except ProcessLookupError:
-                    pass
-                process.wait()
+                stop(process)
             output.seek(0)
             result = output.read(65_537)
-        text = result[:65_536].decode('utf-8', errors='replace')
+        text = result[:65_536].decode('utf-8', errors='replace').replace('\r\n', '\n')
         if len(result) > 65_536:
             text += '\n[Output truncated.]'
         if timed_out:
@@ -233,7 +252,7 @@ def execute_code(problem, code, cases):
         result_path = path / 'results.jsonl'
         results = []
         if result_path.exists():
-            for line in result_path.read_text().splitlines():
+            for line in result_path.read_text(encoding='utf-8').splitlines():
                 try:
                     results.append(json.loads(line))
                 except ValueError:
@@ -261,16 +280,16 @@ def review_submission(attempt_id):
     if not source.exists():
         raise ValueError('Submit the assessment before reviewing hidden tests.')
     with REVIEW_LOCK:
-        attempt = json.loads(source.read_text())
+        attempt = json.loads(source.read_text(encoding='utf-8'))
         if not attempt.get('endedAt'):
             raise ValueError('This attempt has not ended.')
         target = ROOT / 'reviews' / f'{attempt_id}.json'
         paper_id = paper_of(attempt)
         if target.exists():
-            return with_corrections(json.loads(target.read_text()), paper_id)
+            return with_corrections(json.loads(target.read_text(encoding='utf-8')), paper_id)
         paper = load_paper(paper_id)
         private_path = ROOT / 'private' / f'{paper_id}.json'
-        private = json.loads(private_path.read_text()) if private_path.exists() else {}
+        private = json.loads(private_path.read_text(encoding='utf-8')) if private_path.exists() else {}
         questions = []
         earned = possible = 0
         for index, problem in enumerate(paper['problems']):
@@ -311,13 +330,13 @@ def paper_of(attempt):
 
 def submitted(paper_id=None):
     """Submitted attempts, oldest first: all of them, or those at one paper."""
-    found = [json.loads(path.read_text()) for path in (ROOT / 'submissions').glob('*.json')]
+    found = [json.loads(path.read_text(encoding='utf-8')) for path in (ROOT / 'submissions').glob('*.json')]
     return sorted((a for a in found if paper_id is None or paper_of(a) == paper_id), key=lambda a: a['endedAt'])
 
 
 def read_corrections(name):
     path = ROOT / 'corrections' / f'{name}.json'
-    return json.loads(path.read_text()) if path.exists() else {}
+    return json.loads(path.read_text(encoding='utf-8')) if path.exists() else {}
 
 
 def corrections(paper_id, attempt_id=None):
@@ -342,7 +361,7 @@ def past_attempts(paper_id):
     problems, result = load_paper(paper_id)['problems'], []
     for attempt in reversed(submitted(paper_id)):
         path = ROOT / 'reviews' / f"{attempt['id']}.json"
-        review = json.loads(path.read_text()) if path.exists() else {}
+        review = json.loads(path.read_text(encoding='utf-8')) if path.exists() else {}
         tests = {question['id']: question for question in review.get('questions', [])}
         questions = {}
         for problem, answer in zip(problems, attempt['answers']):
@@ -417,7 +436,7 @@ def read_evidence(text):
 def weak_spots():
     """Read the ranked tables in WEAK_SPOTS.md: one track per '## ' heading. The file is only ever read here."""
     try:
-        text = (ROOT.parent / 'WEAK_SPOTS.md').read_text()
+        text = (ROOT.parent / 'WEAK_SPOTS.md').read_text(encoding='utf-8')
     except (OSError, UnicodeDecodeError):
         return {'updated': '', 'tracks': []}
     updated = re.search(r'^Last updated:\s*([^(\n]+)', text, re.M)

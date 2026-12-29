@@ -32,7 +32,7 @@ class GradingTests(unittest.TestCase):
     def test_preloaded_bare_names(self):
         import ast
         import re
-        source=(server.ROOT/'static/app.js').read_text()
+        source=(server.ROOT/'static/app.js').read_text(encoding='utf-8')
         header=ast.literal_eval(re.search(r"const COMMON_IMPORTS = ('.*');", source).group(1))
         code=header+'def longest_streak(days, freezes): return list(deque()) + list(defaultdict(int)) + list(Counter())'
         result=server.run_code({'paper':'sample-1','problem':0,'code':code,'cases':[{'args':[[],0],'expected':[]}]})

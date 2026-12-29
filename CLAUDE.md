@@ -65,7 +65,7 @@ No hints, solutions or hidden tests until the user submits or asks to stop. If t
 
 ## Changing the code
 
-Run both before you finish:
+Run both before you finish (on Windows, use `py` instead of `python3` here and in `assessment/TEMPLATE.md`):
 
 ```sh
 python3 -m unittest discover -s assessment -p 'test_*.py'
