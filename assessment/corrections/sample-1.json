@@ -1,0 +1,10 @@
+{
+ "q1": {
+  "wrong": "- 10 of 18 tests. Both samples passed, because neither one repeats a day.\n- The question says a day can appear twice. `[4, 4]` with no freezes should give 1; your code gave 2.\n- The window itself is right: missed days are the days covered minus the days practised.",
+  "fix": "def longest_streak(days: list[int], freezes: int) -> int:\n    days = sorted(set(days))  # FIX: a day logged twice is still one day\n    best = 0\n    left = 0\n    for right in range(len(days)):\n        while days[right] - days[left] - (right - left) > freezes:\n            left += 1\n        best = max(best, right - left + 1)\n    return best"
+ },
+ "q2": {
+  "wrong": "- 9 of 15 tests. Items that ran out were still listed with a count of 0.\n- The last line of the question says to leave them out, and no sample sells anything out. One test for each sentence of the question would have caught it.",
+  "fix": "def fill_orders(stock: list[list], orders: list[list]) -> list[list]:\n    left = {item: count for item, count in stock}\n    for item, quantity in orders:\n        if left.get(item, 0) >= quantity:\n            left[item] -= quantity\n    return sorted([item, count] for item, count in left.items() if count > 0)  # FIX: leave out items with none left"
+ }
+}

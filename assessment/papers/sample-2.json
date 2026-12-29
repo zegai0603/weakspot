@@ -1,0 +1,67 @@
+{
+ "id": "sample-2",
+ "title": "Sample · Mixed Paper 1 — Queues, costs and chances",
+ "durationMinutes": 0,
+ "delivery": "all",
+ "instructions": "Sample paper. One coding question and two written ones, untimed. For the written questions, show your working and finish with a check.",
+ "scoring": "40 points from the tests on question 1. Questions 2 and 3 are worth 30 each and are marked on the working as well as the answer.",
+ "problems": [
+  {
+   "id": "q1",
+   "kind": "code",
+   "title": "One repair desk",
+   "meta": "Question 1 · 40 points · expected 15 min",
+   "points": 40,
+   "body": "<p>People bring bikes to a repair desk. Person <code>i</code> arrives at minute <code>arrivals[i]</code>. The desk repairs one bike at a time, in order of arrival, and every repair takes <code>minutes</code>. People who arrive in the same minute are served in list order. When nobody is waiting, the desk is idle until the next arrival.</p><p>Return the minute each repair finishes, in the order of the input list.</p><h3>Sample input</h3><pre><code>repair_times([0, 2, 20], 5)\nrepair_times([4, 1], 3)</code></pre><h3>Sample output</h3><pre><code>[5, 10, 25]\n[7, 4]</code></pre><h3>Constraints</h3><ul><li>0 to 2,000 people; arrivals from 0 to 20,000</li><li><code>1 ≤ minutes ≤ 100</code></li></ul>",
+   "function": "repair_times",
+   "argCount": 2,
+   "starter": "def repair_times(arrivals: list[int], minutes: int) -> list[int]:\n    pass\n",
+   "cases": [
+    {
+     "args": [
+      [
+       0,
+       2,
+       20
+      ],
+      5
+     ],
+     "expected": [
+      5,
+      10,
+      25
+     ]
+    },
+    {
+     "args": [
+      [
+       4,
+       1
+      ],
+      3
+     ],
+     "expected": [
+      7,
+      4
+     ]
+    }
+   ]
+  },
+  {
+   "id": "q2",
+   "kind": "written",
+   "title": "What does this cost?",
+   "meta": "Question 2 · 30 points · expected 8 min",
+   "points": 30,
+   "body": "<p>This function returns the names that appear more than once.</p><pre><code>def repeated(names):\n    seen, out = [], []\n    for name in names:\n        if name in seen and name not in out:\n            out.append(name)\n        seen.append(name)\n    return out</code></pre><ol><li>Give its time and space cost for <code>n</code> names. Say which line decides the time cost.</li><li>Change it so that it runs in linear time on average and returns the names in the same order. Say what you store.</li></ol>"
+  },
+  {
+   "id": "q3",
+   "kind": "written",
+   "title": "Two socks in the dark",
+   "meta": "Question 3 · 30 points · expected 8 min",
+   "points": 30,
+   "body": "<p>A drawer holds 6 black socks and 4 blue socks. You take two without looking.</p><ol><li>What is the chance that they match?</li><li>You look at one of the two and it is black. What is the chance that the other one is black?</li></ol><p>Show the setup before the arithmetic, and end with a check that would catch a wrong answer.</p>"
+  }
+ ]
+}

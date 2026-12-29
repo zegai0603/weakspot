@@ -1,0 +1,126 @@
+{
+ "id": "sample-1",
+ "title": "Sample · Coding Drill 1 — Streaks and stock",
+ "durationMinutes": 30,
+ "delivery": "all",
+ "instructions": "Sample paper. Two short coding questions. Run the examples, then add a test of your own before you submit.",
+ "scoring": "100 points from the tests: 50 for each question.",
+ "problems": [
+  {
+   "id": "q1",
+   "kind": "code",
+   "title": "Longest streak with freezes",
+   "meta": "Question 1 · 50 points · expected 15 min",
+   "points": 50,
+   "body": "<p>A habit app stores the day numbers on which you practised. The list is in no order, and a day appears twice if you practised twice.</p><p>A streak is a run of days with no missed day in it. You also have some <strong>freezes</strong>: each one covers one missed day inside a streak.</p><p>Return the largest number of <strong>different days practised</strong> in one streak, using at most <code>freezes</code> freezes. Frozen days do not count.</p><h3>Sample input</h3><pre><code>longest_streak([3, 1, 2, 7, 8], 0)\nlongest_streak([1, 2, 4, 5, 9], 1)</code></pre><h3>Sample output</h3><pre><code>3\n4</code></pre><p>In the second sample one freeze covers day 3, so days 1, 2, 4 and 5 make one streak.</p><h3>Constraints</h3><ul><li>0 to 2,000 entries; day numbers from 1 to 1,000,000</li><li><code>0 ≤ freezes ≤ 1,000</code></li></ul>",
+   "function": "longest_streak",
+   "argCount": 2,
+   "starter": "def longest_streak(days: list[int], freezes: int) -> int:\n    pass\n",
+   "cases": [
+    {
+     "args": [
+      [
+       3,
+       1,
+       2,
+       7,
+       8
+      ],
+      0
+     ],
+     "expected": 3
+    },
+    {
+     "args": [
+      [
+       1,
+       2,
+       4,
+       5,
+       9
+      ],
+      1
+     ],
+     "expected": 4
+    }
+   ]
+  },
+  {
+   "id": "q2",
+   "kind": "code",
+   "title": "Vending machine orders",
+   "meta": "Question 2 · 50 points · expected 15 min",
+   "points": 50,
+   "body": "<p>A vending machine starts with <code>stock</code>, a list of <code>[item, count]</code> pairs with different items. Orders arrive one at a time as <code>[item, quantity]</code>.</p><ul><li>An order is filled only if the machine has the whole quantity. Otherwise it is skipped and nothing changes.</li><li>An order for an item the machine does not sell is skipped.</li></ul><p>Return what is left as <code>[item, count]</code> pairs sorted by item. Leave out items with none left.</p><h3>Sample input</h3><pre><code>fill_orders([[\"water\", 3], [\"nuts\", 5]], [[\"nuts\", 2], [\"water\", 4]])\nfill_orders([[\"mints\", 2], [\"apple\", 1]], [[\"mints\", 1]])</code></pre><h3>Sample output</h3><pre><code>[[\"nuts\", 3], [\"water\", 3]]\n[[\"apple\", 1], [\"mints\", 1]]</code></pre><h3>Constraints</h3><ul><li>Up to 2,000 orders, each for at least 1</li><li>Counts from 0 to 1,000</li></ul>",
+   "function": "fill_orders",
+   "argCount": 2,
+   "starter": "def fill_orders(stock: list[list], orders: list[list]) -> list[list]:\n    pass\n",
+   "cases": [
+    {
+     "args": [
+      [
+       [
+        "water",
+        3
+       ],
+       [
+        "nuts",
+        5
+       ]
+      ],
+      [
+       [
+        "nuts",
+        2
+       ],
+       [
+        "water",
+        4
+       ]
+      ]
+     ],
+     "expected": [
+      [
+       "nuts",
+       3
+      ],
+      [
+       "water",
+       3
+      ]
+     ]
+    },
+    {
+     "args": [
+      [
+       [
+        "mints",
+        2
+       ],
+       [
+        "apple",
+        1
+       ]
+      ],
+      [
+       [
+        "mints",
+        1
+       ]
+      ]
+     ],
+     "expected": [
+      [
+       "apple",
+       1
+      ],
+      [
+       "mints",
+       1
+      ]
+     ]
+    }
+   ]
+  }
+ ]
+}
