@@ -18,11 +18,15 @@ const modules = {
 };
 // Colours come from the page's CSS variables, so the editor follows light and dark with everything else.
 const highlight = HighlightStyle.define([
- {tag:[tags.keyword,tags.operatorKeyword,tags.modifier],color:'var(--code-keyword)'},
+ {tag:[tags.keyword,tags.modifier],color:'var(--code-keyword)'},
+ {tag:[tags.name,tags.propertyName],color:'var(--code-name)'},
+ {tag:[tags.function(tags.variableName),tags.function(tags.propertyName)],color:'var(--code-function)'},
+ {tag:[tags.function(tags.definition(tags.variableName)),tags.definition(tags.className)],color:'var(--ink)',fontWeight:'600'},
+ {tag:[tags.operator,tags.operatorKeyword,tags.escape],color:'var(--code-operator)'},
  {tag:[tags.string,tags.special(tags.string)],color:'var(--code-string)'},
- {tag:[tags.number,tags.bool,tags.null],color:'var(--code-number)'},
- {tag:[tags.definition(tags.variableName),tags.function(tags.definition(tags.variableName)),tags.definition(tags.className)],fontWeight:'600'},
- {tag:tags.comment,color:'var(--code-comment)',fontStyle:'italic'},
+ {tag:[tags.number,tags.className,tags.typeName,tags.self],color:'var(--code-number)'},
+ {tag:[tags.bool,tags.null],color:'var(--code-constant)'},
+ {tag:[tags.comment,tags.meta],color:'var(--code-comment)',fontStyle:'italic'},
  {tag:tags.invalid,color:'var(--bad)'}
 ]);
 const theme = EditorView.theme({
@@ -32,7 +36,8 @@ const theme = EditorView.theme({
  '.cm-content':{padding:'14px 0',caretColor:'var(--ink)'},
  '.cm-cursor, .cm-dropCursor':{borderLeftColor:'var(--ink)',borderLeftWidth:'2px'},
  '.cm-gutters':{backgroundColor:'var(--paper)',color:'var(--soft)',border:'none',paddingLeft:'8px'},
- '.cm-activeLine, .cm-activeLineGutter':{backgroundColor:'var(--wash)'},
+ // See-through, because the selection is drawn underneath and a solid colour would hide it on this line.
+ '.cm-activeLine, .cm-activeLineGutter':{backgroundColor:'color-mix(in srgb, var(--ink) 6%, transparent)'},
  '.cm-activeLineGutter':{color:'var(--ink)'},
  '&.cm-focused > .cm-scroller > .cm-selectionLayer .cm-selectionBackground, .cm-selectionBackground':{background:'var(--select)'},
  '.cm-selectionMatch':{backgroundColor:'var(--select)'},

@@ -14,10 +14,14 @@
   --good: light-dark(#1b6e45, #86cba3);
   --bad: light-dark(#b13325, #f29c8e);
   --focus: light-dark(#1c5f86, #8cc5e8);
-  --code-keyword: light-dark(#1c5f86, #8cc5e8);
-  --code-string: light-dark(#3d6b2c, #a8cc92);
-  --code-number: light-dark(#8d4a13, #e3b485);
-  --code-comment: light-dark(#667078, #98a1a8);
+  --code-keyword: light-dark(#8a2a9c, #c678dd);
+  --code-name: light-dark(#b3313c, #e87c84);
+  --code-function: light-dark(#2257c4, #61afef);
+  --code-operator: light-dark(#0b6a78, #56b6c2);
+  --code-string: light-dark(#3d6b2c, #98c379);
+  --code-number: light-dark(#735600, #e5c07b);
+  --code-constant: light-dark(#8d4a13, #d19a66);
+  --code-comment: light-dark(#5f6970, #98a1a8);
   --sans: "Avenir Next", Avenir, "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif;
   --mono: ui-monospace, "SF Mono", SFMono-Regular, Menlo, Consolas, monospace;
 }
